@@ -1,3 +1,5 @@
+from odoo import fields
+
 from .common import TestPurchaseStockLandedCostEstimateBase
 
 
@@ -46,9 +48,14 @@ class TestPurchaseStockLandedCostEstimate(TestPurchaseStockLandedCostEstimateBas
         # 10% of 4 units at 10.00
         self.assertAlmostEqual(first_cost.amount_total, 4.0)
         self.assertAlmostEqual(picking.move_ids.value, 44.0)
-        self._action_picking_validate(backorder)
         second_cost = backorder.stock_landed_costs_ids
+        second_cost.date = "2020-01-01"
+        self._action_picking_validate(backorder)
         self.assertEqual(second_cost.state, "done")
+        self.assertEqual(
+            second_cost.date,
+            fields.Date.context_today(second_cost, timestamp=backorder.date_done),
+        )
         self.assertAlmostEqual(second_cost.amount_total, 6.0)
         # the whole order is charged 10% once
         self.assertAlmostEqual(
