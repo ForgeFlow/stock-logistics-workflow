@@ -15,10 +15,14 @@ class StockPicking(models.Model):
 
     def button_validate(self):
         res = super().button_validate()
-        done_pickings = self.filtered(lambda p: p.state == "done")
-        done_pickings.sudo().stock_landed_costs_ids.filtered(
-            lambda x: x.state == "draft"
-        )._refresh_estimate().button_validate()
+        for picking in self.filtered(lambda p: p.state == "done"):
+            landed_costs = picking.sudo().stock_landed_costs_ids.filtered(
+                lambda x: x.state == "draft"
+            )
+            landed_costs.date = fields.Date.context_today(
+                picking, timestamp=picking.date_done
+            )
+            landed_costs._refresh_estimate().button_validate()
         return res
 
     def action_cancel(self):
